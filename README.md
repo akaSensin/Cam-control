@@ -14,18 +14,20 @@ Unlike other camera mods that inject themselves into GTA V's pause-menu Settings
 
 ## Cam Control vs. Extended Camera Settings
 
-Both mods unlock Rockstar's default camera limits using ScriptHookV, but they take different approaches and cover different features:
+**At a glance (by the numbers):**
 
-| Category | Cam Control (v0.5) | Extended Camera Settings |
+| Metric | Cam Control (v0.5) | Extended Camera Settings |
 |---|---|---|
-| **Interface & Preview** | Live in-game overlay (`-` / `F8`) with **11** pages and **42+** real-time sliders/toggles | Configured via `.ini` / `.xml` files + hotkeys (`Ctrl+B` save, `F11` reload) |
-| **Ped & Aiming Cameras** | **18** on-foot follow states, **87** third-person aiming cameras, **11** weapon-class FOV sliders (**31** weapon/scope cameras) | Unlocks on-foot, aiming, and vehicle FOV/height/offset limits via config presets |
-| **Vehicle & Parachute** | **36** drive-by aim cameras, **2** parachute cameras, follow zoom (**1–3**), pivot offset/scale | Per-vehicle-class config via `.ini` / `.xml` |
-| **Vehicle Speed-Zoom** | Not included (no speed-zoom toggle) | **Has a Speed-Zoom toggle** (disables/alters pull-back at high speeds) |
-| **Tilt Limits & Pitch** | Independent Up/Down tilt limits (**0–89 deg**) on all **4** camera modes + Override Default Pitch (**-45 to +45 deg**) | Config-based pitch/offset adjustments without per-direction **0–89 deg** clamps |
-| **Extra Controls** | Camera Shake (**0–300%**), Unarmed Reticle (**3** modes), Keep 1st Person in Water/Wrecked (**2** guards), Force POV (**3** modes) | Focuses on FOV, distance, offsets, and vehicle speed-zoom |
-| **Languages & Sharing** | **10** languages (incl. DirectWrite RTL Arabic & CJK), **8** themes + RGB (**0–255**), **9** rebindable keys, `CC3:` share codes | English-only config files; shared by copying `.ini` / `.xml` files |
-| **Dependencies** | **ScriptHookV** only (static `/MT` runtime) | **ScriptHookV** + Microsoft Visual C++ Redistributable (2015+) |
+| **Live In-Game Menu Pages** | **11** pages (real-time overlay, `-` / `F8`) | **0** overlay pages (`2` config files + `2` hotkeys: `Ctrl+B`, `F11`) |
+| **Camera & Gameplay Controls** | **48** sliders & toggles | Config-based FOV / distance / height / offset presets |
+| **Camera Metadata Entries Tuned** | **154** (`18` ped + `87` aim + `9` scope + `36` drive-by + `2` parachute + `2` FPS) | Standard ped, aiming, and vehicle camera presets |
+| **Weapon-Class Aiming FOV Sliders** | **11** sliders (covering **31** weapon/scope cameras) | **0** per-weapon-class UI sliders |
+| **Vehicle Speed-Zoom Toggle** | **0** (not included) | **1** (toggle/adjust high-speed pull-back) |
+| **Tilt Clamps & Default Pitch** | **8** independent Up/Down clamps (**0–89 deg**) + Default Pitch (**-45 to +45 deg**) | Config pitch/offset tweaks (no **0–89 deg** per-direction clamps) |
+| **Extra Controls (Shake / Reticle / Guards)** | **5** (`2` shake `0–300%`, `1` reticle `3`-state, `2` FP water/wreck guards) | **0** |
+| **Languages** | **10** built-in (incl. RTL Arabic & CJK) | **1** (English) |
+| **Themes, Keybinds & Preset Codes** | **8** themes + **3** RGB, **9** rebindable keys, **1-click** `CC3:` codes | **0** UI themes / share codes (share `.ini`/`.xml` files) |
+| **External Dependencies** | **1** (ScriptHookV only) | **2** (ScriptHookV + VC++ Redistributable 2015+) |
 
 ---
 
