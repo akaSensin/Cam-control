@@ -27,9 +27,6 @@ Both mods unlock Rockstar's default camera limits using ScriptHookV, but they ta
 | **Languages & Sharing** | **10** languages (incl. DirectWrite RTL Arabic & CJK), **8** themes + RGB (**0–255**), **9** rebindable keys, `CC3:` share codes | English-only config files; shared by copying `.ini` / `.xml` files |
 | **Dependencies** | **ScriptHookV** only (static `/MT` runtime) | **ScriptHookV** + Microsoft Visual C++ Redistributable (2015+) |
 
-- Choose **Cam Control** if you want real-time sliders without pausing, per-weapon aiming FOVs, independent up/down tilt limits, shake/reticle/hazard toggles, multi-language support, or clipboard preset codes.
-- Choose **Extended Camera Settings** if you specifically need a vehicle **Speed-Zoom toggle** or prefer editing `.ini` / `.xml` presets with `F11` reload.
-
 ---
 
 ## What's New in v0.5
