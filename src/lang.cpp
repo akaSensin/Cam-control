@@ -10,6 +10,7 @@
 #include "log.h"
 
 #include <windows.h>
+#include <atomic>
 #include <cstring>
 #include <map>
 #include <set>
@@ -771,11 +772,19 @@ namespace
 		  "Güncelleme Sayfasını Aç", "Abrir página de actualización", "Открыть страницу обновлений",
 		  "فتح صفحة التحديث", "打开更新页面", "更新ページを開く",
 		  "Update-Seite öffnen", "Abrir página de atualização", "Buka Halaman Pembaruan" },
+		{ "Mod Author",
+		  "Mod Yapımcısı", "Autor del mod", "Автор мода",
+		  "صفحة المطور", "模组作者", "MOD作者",
+		  "Mod-Autor", "Autor do Mod", "Pembuat Mod" },
+		{ "Mod Page",
+		  "Mod Sayfası", "Página del mod", "Страница мода",
+		  "صفحة المود", "模组页面", "MODページ",
+		  "Mod-Seite", "Página do Mod", "Halaman Mod" },
 	};
 
 	const int kStringCount = (int)(sizeof(kStrings) / sizeof(kStrings[0]));
 
-	Lang::Id g_current = Lang::English;
+	std::atomic<int> g_current(Lang::English);
 	std::wstring g_dir;
 
 	// Overrides from lang_<code>.txt, which let a translation be corrected
@@ -819,7 +828,7 @@ namespace
 		if (g_dir.empty())
 			return;
 
-		const std::wstring code = Lang::Widen(Lang::Code(g_current));
+		const std::wstring code = Lang::Widen(Lang::Code((Lang::Id)g_current.load(std::memory_order_acquire)));
 		const std::wstring path = g_dir + L"lang_" + code + L".txt";
 
 		HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -864,7 +873,7 @@ namespace
 		}
 
 		if (count > 0)
-			Log::Line("lang: %d override(s) loaded from lang_%s.txt", count, Lang::Code(g_current));
+			Log::Line("lang: %d override(s) loaded from lang_%s.txt", count, Lang::Code((Lang::Id)g_current.load(std::memory_order_acquire)));
 	}
 }
 
@@ -929,7 +938,7 @@ namespace Lang
 
 	bool NeedsCustomRender()
 	{
-		return NeedsCustomRender(g_current);
+		return NeedsCustomRender(Current());
 	}
 
 	const wchar_t *DxFontFamily(Id id)
@@ -947,7 +956,7 @@ namespace Lang
 
 	void Init(const std::wstring &baseDir)
 	{
-		g_current = English;
+		g_current.store(English, std::memory_order_release);
 		g_dir = baseDir;
 		g_reportedMissing.clear();
 		LoadOverride();
@@ -960,13 +969,13 @@ namespace Lang
 		if (id < 0 || id >= COUNT)
 			id = English;
 
-		g_current = id;
+		g_current.store(id, std::memory_order_release);
 		LoadOverride();
 	}
 
 	Id Current()
 	{
-		return g_current;
+		return (Id)g_current.load(std::memory_order_acquire);
 	}
 
 	const char *Tr(const char *key)
@@ -974,7 +983,8 @@ namespace Lang
 		if (!key || !*key)
 			return "";
 
-		if (g_current == English)
+		const Id cur = Current();
+		if (cur == English)
 			return key;
 
 		// A hand-written override always wins.
@@ -987,7 +997,7 @@ namespace Lang
 			if (strcmp(kStrings[i].key, key) != 0)
 				continue;
 
-			const char *t = Column(kStrings[i], g_current);
+			const char *t = Column(kStrings[i], cur);
 			if (t && *t)
 				return t;
 
@@ -1000,6 +1010,29 @@ namespace Lang
 			Log::Line("lang: no entry for '%s' - showing English", key);
 
 		return key;
+	}
+
+	std::string FormatTokens(const char *tmpl, const char *a0, const char *a1, const char *a2, const char *a3)
+	{
+		if (!tmpl)
+			return std::string();
+
+		const char *args[4] = { a0, a1, a2, a3 };
+		int argIdx = 0;
+		std::string out;
+		for (const char *p = tmpl; *p; p++)
+		{
+			if (p[0] == '%' && p[1] == 's' && argIdx < 4 && args[argIdx])
+			{
+				out += args[argIdx++];
+				p++;
+			}
+			else
+			{
+				out.push_back(*p);
+			}
+		}
+		return out;
 	}
 
 	std::wstring Widen(const char *utf8)
@@ -1018,6 +1051,6 @@ namespace Lang
 
 	std::string CurrentCode()
 	{
-		return std::string(Code(g_current));
+		return std::string(Code(Current()));
 	}
 }

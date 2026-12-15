@@ -237,7 +237,7 @@ MenuPage *MenuSystem::Current()
 	return &m_pages[m_page];
 }
 
-void MenuSystem::Open(int page)
+void MenuSystem::Open(int page, int initialSel)
 {
 	if (page >= 0 && page < (int)m_pages.size())
 		m_page = page;
@@ -248,15 +248,24 @@ void MenuSystem::Open(int page)
 	m_repH = AxisRepeatState{ 0, 0, 0 };
 	m_listening = false;
 	m_listenTarget = nullptr;
+	m_ignoreReleaseVk = 0;
 
-	// land on the first selectable row
+	// land on the requested row (if selectable) or the first selectable row
 	MenuPage *p = Current();
 	if (p)
 	{
-		for (size_t i = 0; i < p->items.size(); i++)
+		if (initialSel >= 0 && initialSel < (int)p->items.size() && p->items[initialSel].Selectable())
 		{
-			if (p->items[i].Selectable()) { m_sel = (int)i; break; }
+			m_sel = initialSel;
 		}
+		else
+		{
+			for (size_t i = 0; i < p->items.size(); i++)
+			{
+				if (p->items[i].Selectable()) { m_sel = (int)i; break; }
+			}
+		}
+		ClampScroll();
 	}
 	Beep("NAV_UP_DOWN");
 }
@@ -270,6 +279,7 @@ void MenuSystem::Clear()
 	m_scroll = 0;
 	m_listening = false;
 	m_listenTarget = nullptr;
+	m_ignoreReleaseVk = 0;
 	m_changed = false;
 }
 
@@ -277,6 +287,7 @@ void MenuSystem::Close(){
 	m_open = false;
 	m_listening = false;
 	m_listenTarget = nullptr;
+	m_ignoreReleaseVk = 0;
 	Beep("BACK");
 }
 
@@ -394,6 +405,7 @@ void MenuSystem::Activate()
 		{
 			m_listening = true;
 			m_listenTarget = it.ivalue;
+			m_ignoreReleaseVk = (m_keys.select != 0 && IsKeyDown((DWORD)m_keys.select)) ? m_keys.select : 0;
 			Beep("SELECT");
 		}
 		break;
@@ -451,14 +463,45 @@ void MenuSystem::Update(const Settings &settings)
 	if (m_listening)
 	{
 		int k = Keys::PollAnyKeyUp();
+		if (k != 0 && k == m_ignoreReleaseVk)
+		{
+			m_ignoreReleaseVk = 0;
+			return;
+		}
 		if (k == VK_ESCAPE)
 		{
 			m_listening = false;
 			m_listenTarget = nullptr;
+			m_ignoreReleaseVk = 0;
 			Log::Line("keybind: capture cancelled");
 		}
 		else if (k != 0)
 		{
+			const bool bindingOpenKey =
+				(m_listenTarget == &settings.keyPrimary ||
+				 m_listenTarget == &settings.keyAlt1 ||
+				 m_listenTarget == &settings.keyAlt2);
+
+			bool conflict = false;
+			if (bindingOpenKey)
+			{
+				conflict = (k == VK_UP || k == VK_DOWN || k == VK_LEFT || k == VK_RIGHT ||
+					k == m_keys.up || k == m_keys.down || k == m_keys.left ||
+					k == m_keys.right || k == m_keys.select || k == m_keys.back);
+			}
+			else
+			{
+				conflict = (k == settings.keyPrimary || k == settings.keyAlt1 || k == settings.keyAlt2);
+			}
+
+			if (conflict)
+			{
+				Log::Line("keybind: %s (0x%02X) conflicts with %s key - ignored",
+					Keys::Name(k).c_str(), k, bindingOpenKey ? "a menu" : "an open");
+				Beep("ERROR");
+				return;
+			}
+
 			if (m_listenTarget)
 			{
 				*m_listenTarget = k;
@@ -467,6 +510,7 @@ void MenuSystem::Update(const Settings &settings)
 			}
 			m_listening = false;
 			m_listenTarget = nullptr;
+			m_ignoreReleaseVk = 0;
 		}
 		return; // swallow the rest of the input while capturing
 	}
@@ -694,13 +738,11 @@ void MenuSystem::Draw(const Settings &settings)
 			// the right-aligned credit was drawn straight over it - that is the
 			// white text that sat on top of the grey hint. The credit already
 			// appears in the header, so it is not repeated here.
-			char l1[160];
-			char l2[160];
-			_snprintf_s(l1, sizeof(l1), _TRUNCATE,
+			const std::string l1 = Lang::FormatTokens(
 				Lang::Tr("%s/%s move    %s/%s change"),
 				Keys::Name(m_keys.up).c_str(), Keys::Name(m_keys.down).c_str(),
 				Keys::Name(m_keys.left).c_str(), Keys::Name(m_keys.right).c_str());
-			_snprintf_s(l2, sizeof(l2), _TRUNCATE,
+			const std::string l2 = Lang::FormatTokens(
 				Lang::Tr("%s select    %s back"),
 				Keys::Name(m_keys.select).c_str(), Keys::Name(m_keys.back).c_str());
 			Ui::TextLeft(l1, PANEL_X + 0.010f, footerTop + 0.002f, 0.215f, COL_TEXT_DIM, 0);

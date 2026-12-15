@@ -8,6 +8,7 @@
 #include "log.h"
 
 #include <windows.h>
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -78,7 +79,7 @@ namespace
 			return false;
 		char *end = nullptr;
 		float val = strtof(t.c_str(), &end);
-		if (end == t.c_str())
+		if (end == t.c_str() || !std::isfinite(val))
 			return false;
 		out = val;
 		return true;
@@ -130,6 +131,59 @@ namespace
 	int ClampInt(int v, int lo, int hi)
 	{
 		return v < lo ? lo : (v > hi ? hi : v);
+	}
+
+	float ClampF(float v, float lo, float hi, float fallback)
+	{
+		if (!std::isfinite(v))
+			return fallback;
+		return v < lo ? lo : (v > hi ? hi : v);
+	}
+
+	void SanitizeCameraSettings(Settings &s)
+	{
+		const Settings def;
+		s.pedTpFov            = ClampF(s.pedTpFov,            20.0f,  110.0f, def.pedTpFov);
+		s.pedTpDistance       = ClampF(s.pedTpDistance,       0.0f,   4.0f,   def.pedTpDistance);
+		s.pedTpPivotX         = ClampF(s.pedTpPivotX,         -1.0f,  1.0f,   def.pedTpPivotX);
+		s.pedTpDefaultPitch   = ClampF(s.pedTpDefaultPitch,   -45.0f, 45.0f,  def.pedTpDefaultPitch);
+		s.pedAimFov           = ClampF(s.pedAimFov,           0.0f,   110.0f, def.pedAimFov);
+		s.pedAimDistance      = ClampF(s.pedAimDistance,      0.0f,   4.0f,   def.pedAimDistance);
+		s.pedAimPivotX        = ClampF(s.pedAimPivotX,        -1.0f,  1.0f,   def.pedAimPivotX);
+		s.pedTpTiltUp         = ClampF(s.pedTpTiltUp,         0.0f,   89.0f,  def.pedTpTiltUp);
+		s.pedTpTiltDown       = ClampF(s.pedTpTiltDown,       0.0f,   89.0f,  def.pedTpTiltDown);
+		s.pedFpTiltUp         = ClampF(s.pedFpTiltUp,         0.0f,   89.0f,  def.pedFpTiltUp);
+		s.pedFpTiltDown       = ClampF(s.pedFpTiltDown,       0.0f,   89.0f,  def.pedFpTiltDown);
+		s.vehTpTiltUp         = ClampF(s.vehTpTiltUp,         0.0f,   89.0f,  def.vehTpTiltUp);
+		s.vehTpTiltDown       = ClampF(s.vehTpTiltDown,       0.0f,   89.0f,  def.vehTpTiltDown);
+		s.vehFpTiltUp         = ClampF(s.vehFpTiltUp,         0.0f,   89.0f,  def.vehFpTiltUp);
+		s.vehFpTiltDown       = ClampF(s.vehFpTiltDown,       0.0f,   89.0f,  def.vehFpTiltDown);
+		s.pedFpFov            = ClampF(s.pedFpFov,            20.0f,  110.0f, def.pedFpFov);
+		s.pedFpOffsetX        = ClampF(s.pedFpOffsetX,        -0.5f,  0.5f,   def.pedFpOffsetX);
+		s.vehTpFov            = ClampF(s.vehTpFov,            20.0f,  110.0f, def.vehTpFov);
+		s.vehTpDistance       = ClampF(s.vehTpDistance,       0.0f,   4.0f,   def.vehTpDistance);
+		s.vehTpPivotX         = ClampF(s.vehTpPivotX,         -2.0f,  2.0f,   def.vehTpPivotX);
+		s.vehTpPivotScale     = ClampF(s.vehTpPivotScale,     0.0f,   2.0f,   def.vehTpPivotScale);
+		s.vehTpZoom           = ClampF(s.vehTpZoom,           0.0f,   3.0f,   def.vehTpZoom);
+		s.vehFpFov            = ClampF(s.vehFpFov,            20.0f,  110.0f, def.vehFpFov);
+		s.vehFpOffsetX        = ClampF(s.vehFpOffsetX,        -0.5f,  0.5f,   def.vehFpOffsetX);
+		s.vehFpOffsetZ        = ClampF(s.vehFpOffsetZ,        -0.5f,  0.5f,   def.vehFpOffsetZ);
+		s.shakeOnFoot         = ClampF(s.shakeOnFoot,         0.0f,   300.0f, def.shakeOnFoot);
+		s.shakeInVehicle      = ClampF(s.shakeInVehicle,      0.0f,   300.0f, def.shakeInVehicle);
+		s.weaponFovDefault    = ClampF(s.weaponFovDefault,    0.0f,   110.0f, def.weaponFovDefault);
+		s.weaponFovHip        = ClampF(s.weaponFovHip,        0.0f,   110.0f, def.weaponFovHip);
+		s.weaponFovRpg        = ClampF(s.weaponFovRpg,        0.0f,   110.0f, def.weaponFovRpg);
+		s.weaponFovShotgun    = ClampF(s.weaponFovShotgun,    0.0f,   110.0f, def.weaponFovShotgun);
+		s.weaponFovThrown     = ClampF(s.weaponFovThrown,     0.0f,   110.0f, def.weaponFovThrown);
+		s.weaponFovMelee      = ClampF(s.weaponFovMelee,      0.0f,   110.0f, def.weaponFovMelee);
+		s.weaponFovDigiscan   = ClampF(s.weaponFovDigiscan,   0.0f,   110.0f, def.weaponFovDigiscan);
+		s.weaponFovJerry      = ClampF(s.weaponFovJerry,      0.0f,   110.0f, def.weaponFovJerry);
+		s.weaponFovSniper     = ClampF(s.weaponFovSniper,     0.0f,   110.0f, def.weaponFovSniper);
+		s.weaponFovSniperLow  = ClampF(s.weaponFovSniperLow,  0.0f,   110.0f, def.weaponFovSniperLow);
+		s.weaponFovScopeOther = ClampF(s.weaponFovScopeOther, 0.0f,   110.0f, def.weaponFovScopeOther);
+		s.parachuteFov        = ClampF(s.parachuteFov,        0.0f,   110.0f, def.parachuteFov);
+		s.parachuteDistance   = ClampF(s.parachuteDistance,   0.0f,   4.0f,   def.parachuteDistance);
+		s.vehAimFov           = ClampF(s.vehAimFov,           0.0f,   110.0f, def.vehAimFov);
 	}
 
 	// Keys that belonged to the removed scripted camera / gameplay-offset layer.
@@ -309,8 +363,12 @@ namespace Config
 		if (parsed.vehViewMode < 0 || parsed.vehViewMode > 2)
 			parsed.vehViewMode = VIEWMODE_DONT_TOUCH;
 		parsed.pedFpReticle = ClampInt(parsed.pedFpReticle, 0, 2);
+		parsed.probeOffset = ClampInt(parsed.probeOffset, 0, 1532);
+		parsed.sweepFrom = ClampInt(parsed.sweepFrom, 0, 1532);
+		parsed.probeValue = ClampF(parsed.probeValue, -500.0f, 500.0f, Settings().probeValue);
 		if (parsed.language < 0 || parsed.language >= Lang::COUNT)
 			parsed.language = 0;
+		SanitizeCameraSettings(parsed);
 
 		s = parsed;
 		Log::Line("config: loaded %d entries from '%ls'", applied, path.c_str());
@@ -541,19 +599,12 @@ namespace Config
 			memcpy(&v, p, 4);
 			return v;
 		}
-
-		float ClampF(float v, float lo, float hi, float fallback)
-		{
-			if (!(v == v)) // NaN
-				return fallback;
-			return v < lo ? lo : (v > hi ? hi : v);
-		}
 	}
 
 	std::string ExportCode(const Settings &s)
 	{
 		std::vector<unsigned char> buf;
-		buf.reserve(8 + 39 * 4);
+		buf.reserve(8 + 42 * 4);
 
 		unsigned char flags = 0;
 		if (s.enabled)                flags |= 0x01;
@@ -561,6 +612,7 @@ namespace Config
 		if (s.metaAiming)             flags |= 0x04;
 		if (s.vehFpNoSwapInWater)     flags |= 0x08;
 		if (s.vehFpNoSwapOnDestroyed) flags |= 0x10;
+		if (s.pedTpPitchOverride)     flags |= 0x20;
 
 		buf.push_back(flags);
 		buf.push_back((unsigned char)(s.pedViewMode & 0xFF));
@@ -579,7 +631,7 @@ namespace Config
 			s.pedFpTiltUp, s.pedFpTiltDown,
 			s.vehTpTiltUp, s.vehTpTiltDown,
 			s.vehFpTiltUp, s.vehFpTiltDown,
-			s.pedFpFov, 0.0f, // legacy pedFpAimFov slot kept for CC1/CC2 code layout compatibility
+			s.pedFpFov, 0.0f, // legacy pedFpAimFov slot kept for CC1/CC2/CC3 code layout compatibility
 			s.vehTpFov, s.vehTpDistance, s.vehTpPivotScale, s.vehTpZoom,
 			s.vehFpFov, s.vehFpOffsetZ,
 			s.shakeOnFoot, s.shakeInVehicle,
@@ -587,7 +639,8 @@ namespace Config
 			s.weaponFovThrown, s.weaponFovMelee, s.weaponFovDigiscan, s.weaponFovJerry,
 			s.weaponFovSniper, s.weaponFovSniperLow,
 			s.weaponFovScopeOther, s.parachuteFov, s.parachuteDistance,
-			s.vehAimFov, s.vehFpOffsetX
+			s.vehAimFov, s.vehFpOffsetX,
+			s.pedTpDefaultPitch, s.pedFpOffsetX, s.vehTpPivotX
 		};
 		for (size_t i = 0; i < sizeof(floats) / sizeof(floats[0]); i++)
 			WriteFloatLE(buf, floats[i]);
@@ -595,7 +648,7 @@ namespace Config
 		const unsigned int crc = Crc32(&buf[0], buf.size());
 		char tail[16];
 		_snprintf_s(tail, sizeof(tail), _TRUNCATE, ":%08X", crc);
-		return std::string("CC2:") + Base64Encode(&buf[0], buf.size()) + tail;
+		return std::string("CC3:") + Base64Encode(&buf[0], buf.size()) + tail;
 	}
 
 	bool ImportCode(const std::string &rawCode, Settings &s)
@@ -603,7 +656,8 @@ namespace Config
 		std::string code = Trim(rawCode);
 		const bool isV1 = (code.size() >= 14 && code.compare(0, 4, "CC1:") == 0);
 		const bool isV2 = (code.size() >= 14 && code.compare(0, 4, "CC2:") == 0);
-		if (!isV1 && !isV2)
+		const bool isV3 = (code.size() >= 14 && code.compare(0, 4, "CC3:") == 0);
+		if (!isV1 && !isV2 && !isV3)
 			return false;
 
 		const size_t lastColon = code.rfind(':');
@@ -620,7 +674,7 @@ namespace Config
 		if (end == crcHex.c_str() || *end != '\0')
 			return false;
 
-		const size_t expectedLen = isV2 ? (8 + 39 * 4) : (8 + 34 * 4);
+		const size_t expectedLen = isV3 ? (8 + 42 * 4) : (isV2 ? (8 + 39 * 4) : (8 + 34 * 4));
 		std::vector<unsigned char> buf;
 		if (!Base64Decode(payloadB64, buf) || buf.size() != expectedLen)
 			return false;
@@ -628,12 +682,14 @@ namespace Config
 		if (Crc32(&buf[0], buf.size()) != (unsigned int)wantCrc)
 			return false;
 
+		const Settings def;
 		const unsigned char flags = buf[0];
 		s.enabled                = (flags & 0x01) != 0;
 		s.experimentalMeta       = (flags & 0x02) != 0;
 		s.metaAiming             = (flags & 0x04) != 0;
 		s.vehFpNoSwapInWater     = (flags & 0x08) != 0;
 		s.vehFpNoSwapOnDestroyed = (flags & 0x10) != 0;
+		s.pedTpPitchOverride     = isV3 ? ((flags & 0x20) != 0) : def.pedTpPitchOverride;
 
 		s.pedViewMode  = (buf[1] <= 2) ? (int)buf[1] : VIEWMODE_DONT_TOUCH;
 		s.vehViewMode  = (buf[2] <= 2) ? (int)buf[2] : VIEWMODE_DONT_TOUCH;
@@ -643,49 +699,48 @@ namespace Config
 		s.themeG       = (int)buf[6];
 		s.themeB       = (int)buf[7];
 
-		const Settings def;
 		const unsigned char *p = &buf[8];
-		s.pedTpFov           = ClampF(ReadFloatLE(p + 0  * 4), 20.0f, 110.0f, def.pedTpFov);
-		s.pedTpDistance      = ClampF(ReadFloatLE(p + 1  * 4), 0.0f,  4.0f,   def.pedTpDistance);
-		s.pedTpPivotX        = ClampF(ReadFloatLE(p + 2  * 4), -1.0f, 1.0f,   def.pedTpPivotX);
-		s.pedAimFov          = ClampF(ReadFloatLE(p + 3  * 4), 0.0f,  110.0f, def.pedAimFov);
-		s.pedAimDistance     = ClampF(ReadFloatLE(p + 4  * 4), 0.0f,  4.0f,   def.pedAimDistance);
-		s.pedAimPivotX       = ClampF(ReadFloatLE(p + 5  * 4), -1.0f, 1.0f,   def.pedAimPivotX);
-		s.pedTpTiltUp        = ClampF(ReadFloatLE(p + 6  * 4), 0.0f,  89.0f,  def.pedTpTiltUp);
-		s.pedTpTiltDown      = ClampF(ReadFloatLE(p + 7  * 4), 0.0f,  89.0f,  def.pedTpTiltDown);
-		s.pedFpTiltUp        = ClampF(ReadFloatLE(p + 8  * 4), 0.0f,  89.0f,  def.pedFpTiltUp);
-		s.pedFpTiltDown      = ClampF(ReadFloatLE(p + 9  * 4), 0.0f,  89.0f,  def.pedFpTiltDown);
-		s.vehTpTiltUp        = ClampF(ReadFloatLE(p + 10 * 4), 0.0f,  89.0f,  def.vehTpTiltUp);
-		s.vehTpTiltDown      = ClampF(ReadFloatLE(p + 11 * 4), 0.0f,  89.0f,  def.vehTpTiltDown);
-		s.vehFpTiltUp        = ClampF(ReadFloatLE(p + 12 * 4), 0.0f,  89.0f,  def.vehFpTiltUp);
-		s.vehFpTiltDown      = ClampF(ReadFloatLE(p + 13 * 4), 0.0f,  89.0f,  def.vehFpTiltDown);
-		s.pedFpFov           = ClampF(ReadFloatLE(p + 14 * 4), 20.0f, 110.0f, def.pedFpFov);
+		s.pedTpFov           = ReadFloatLE(p + 0  * 4);
+		s.pedTpDistance      = ReadFloatLE(p + 1  * 4);
+		s.pedTpPivotX        = ReadFloatLE(p + 2  * 4);
+		s.pedAimFov          = ReadFloatLE(p + 3  * 4);
+		s.pedAimDistance     = ReadFloatLE(p + 4  * 4);
+		s.pedAimPivotX       = ReadFloatLE(p + 5  * 4);
+		s.pedTpTiltUp        = ReadFloatLE(p + 6  * 4);
+		s.pedTpTiltDown      = ReadFloatLE(p + 7  * 4);
+		s.pedFpTiltUp        = ReadFloatLE(p + 8  * 4);
+		s.pedFpTiltDown      = ReadFloatLE(p + 9  * 4);
+		s.vehTpTiltUp        = ReadFloatLE(p + 10 * 4);
+		s.vehTpTiltDown      = ReadFloatLE(p + 11 * 4);
+		s.vehFpTiltUp        = ReadFloatLE(p + 12 * 4);
+		s.vehFpTiltDown      = ReadFloatLE(p + 13 * 4);
+		s.pedFpFov           = ReadFloatLE(p + 14 * 4);
 		(void)ReadFloatLE(p + 15 * 4); // legacy pedFpAimFov slot (removed)
-		s.vehTpFov           = ClampF(ReadFloatLE(p + 16 * 4), 20.0f, 110.0f, def.vehTpFov);
-		s.vehTpDistance      = ClampF(ReadFloatLE(p + 17 * 4), 0.0f,  4.0f,   def.vehTpDistance);
-		s.vehTpPivotScale    = ClampF(ReadFloatLE(p + 18 * 4), 0.0f,  2.0f,   def.vehTpPivotScale);
-		s.vehTpZoom          = ClampF(ReadFloatLE(p + 19 * 4), 0.0f,  3.0f,   def.vehTpZoom);
-		s.vehFpFov           = ClampF(ReadFloatLE(p + 20 * 4), 20.0f, 110.0f, def.vehFpFov);
-		s.vehFpOffsetZ       = ClampF(ReadFloatLE(p + 21 * 4), -0.5f, 0.5f,   def.vehFpOffsetZ);
-		s.shakeOnFoot        = ClampF(ReadFloatLE(p + 22 * 4), 0.0f,  300.0f, def.shakeOnFoot);
-		s.shakeInVehicle     = ClampF(ReadFloatLE(p + 23 * 4), 0.0f,  300.0f, def.shakeInVehicle);
-		s.weaponFovDefault   = ClampF(ReadFloatLE(p + 24 * 4), 0.0f,  110.0f, def.weaponFovDefault);
-		s.weaponFovHip       = ClampF(ReadFloatLE(p + 25 * 4), 0.0f,  110.0f, def.weaponFovHip);
-		s.weaponFovRpg       = ClampF(ReadFloatLE(p + 26 * 4), 0.0f,  110.0f, def.weaponFovRpg);
-		s.weaponFovShotgun   = ClampF(ReadFloatLE(p + 27 * 4), 0.0f,  110.0f, def.weaponFovShotgun);
-		s.weaponFovThrown    = ClampF(ReadFloatLE(p + 28 * 4), 0.0f,  110.0f, def.weaponFovThrown);
-		s.weaponFovMelee     = ClampF(ReadFloatLE(p + 29 * 4), 0.0f,  110.0f, def.weaponFovMelee);
-		s.weaponFovDigiscan  = ClampF(ReadFloatLE(p + 30 * 4), 0.0f,  110.0f, def.weaponFovDigiscan);
-		s.weaponFovJerry     = ClampF(ReadFloatLE(p + 31 * 4), 0.0f,  110.0f, def.weaponFovJerry);
-		s.weaponFovSniper    = ClampF(ReadFloatLE(p + 32 * 4), 0.0f,  110.0f, def.weaponFovSniper);
-		s.weaponFovSniperLow = ClampF(ReadFloatLE(p + 33 * 4), 0.0f,  110.0f, def.weaponFovSniperLow);
-		if (isV2)
+		s.vehTpFov           = ReadFloatLE(p + 16 * 4);
+		s.vehTpDistance      = ReadFloatLE(p + 17 * 4);
+		s.vehTpPivotScale    = ReadFloatLE(p + 18 * 4);
+		s.vehTpZoom          = ReadFloatLE(p + 19 * 4);
+		s.vehFpFov           = ReadFloatLE(p + 20 * 4);
+		s.vehFpOffsetZ       = ReadFloatLE(p + 21 * 4);
+		s.shakeOnFoot        = ReadFloatLE(p + 22 * 4);
+		s.shakeInVehicle     = ReadFloatLE(p + 23 * 4);
+		s.weaponFovDefault   = ReadFloatLE(p + 24 * 4);
+		s.weaponFovHip       = ReadFloatLE(p + 25 * 4);
+		s.weaponFovRpg       = ReadFloatLE(p + 26 * 4);
+		s.weaponFovShotgun   = ReadFloatLE(p + 27 * 4);
+		s.weaponFovThrown    = ReadFloatLE(p + 28 * 4);
+		s.weaponFovMelee     = ReadFloatLE(p + 29 * 4);
+		s.weaponFovDigiscan  = ReadFloatLE(p + 30 * 4);
+		s.weaponFovJerry     = ReadFloatLE(p + 31 * 4);
+		s.weaponFovSniper    = ReadFloatLE(p + 32 * 4);
+		s.weaponFovSniperLow = ReadFloatLE(p + 33 * 4);
+		if (isV2 || isV3)
 		{
-			s.weaponFovScopeOther = ClampF(ReadFloatLE(p + 34 * 4), 0.0f, 110.0f, def.weaponFovScopeOther);
-			s.parachuteFov        = ClampF(ReadFloatLE(p + 35 * 4), 0.0f, 110.0f, def.parachuteFov);
-			s.parachuteDistance   = ClampF(ReadFloatLE(p + 36 * 4), 0.0f, 4.0f,   def.parachuteDistance);
-			s.vehAimFov           = ClampF(ReadFloatLE(p + 37 * 4), 0.0f, 110.0f, def.vehAimFov);
-			s.vehFpOffsetX        = ClampF(ReadFloatLE(p + 38 * 4), -0.5f, 0.5f,  def.vehFpOffsetX);
+			s.weaponFovScopeOther = ReadFloatLE(p + 34 * 4);
+			s.parachuteFov        = ReadFloatLE(p + 35 * 4);
+			s.parachuteDistance   = ReadFloatLE(p + 36 * 4);
+			s.vehAimFov           = ReadFloatLE(p + 37 * 4);
+			s.vehFpOffsetX        = ReadFloatLE(p + 38 * 4);
 		}
 		else
 		{
@@ -695,6 +750,19 @@ namespace Config
 			s.vehAimFov           = def.vehAimFov;
 			s.vehFpOffsetX        = def.vehFpOffsetX;
 		}
+		if (isV3)
+		{
+			s.pedTpDefaultPitch   = ReadFloatLE(p + 39 * 4);
+			s.pedFpOffsetX        = ReadFloatLE(p + 40 * 4);
+			s.vehTpPivotX         = ReadFloatLE(p + 41 * 4);
+		}
+		else
+		{
+			s.pedTpDefaultPitch   = def.pedTpDefaultPitch;
+			s.pedFpOffsetX        = def.pedFpOffsetX;
+			s.vehTpPivotX         = def.vehTpPivotX;
+		}
+		SanitizeCameraSettings(s);
 		return true;
 	}
 }

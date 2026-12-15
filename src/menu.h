@@ -81,10 +81,11 @@ public:
 	// ---- state ----------------------------------------------------------
 	bool IsOpen() const { return m_open; }
 	bool IsListening() const { return m_listening; }
+	int  Selection() const { return m_sel; }
 	// Drops every page. Used to rebuild the menu in another language, since the
 	// text of each row is resolved when the page is built.
 	void Clear();
-	void Open(int page = 0);
+	void Open(int page = 0, int initialSel = -1);
 	void Close();
 	void ToggleOpen();
 
@@ -106,6 +107,7 @@ private:
 	// key bind capture
 	bool m_listening = false;
 	int *m_listenTarget = nullptr;
+	int m_ignoreReleaseVk = 0;
 
 	// Held-key repeat state (scheduler lives in axisrepeat.cpp).
 	AxisRepeatState m_repV{ 0, 0, 0 };

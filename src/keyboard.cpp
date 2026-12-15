@@ -16,6 +16,7 @@ const int KEYS_SIZE = 255;
 struct
 {
 	DWORD time;
+	BOOL valid;
 	BOOL isWithAlt;
 	BOOL wasDownBefore;
 	BOOL isUpNow;
@@ -26,33 +27,36 @@ void OnKeyboardMessage(DWORD key, WORD repeats, BYTE scanCode, BOOL isExtended, 
 	if (key < KEYS_SIZE)
 	{
 		keyStates[key].time = GetTickCount();
+		keyStates[key].valid = TRUE;
 		keyStates[key].isWithAlt = isWithAlt;
 		keyStates[key].wasDownBefore = wasDownBefore;
 		keyStates[key].isUpNow = isUpNow;
 	}
 }
 
-const int NOW_PERIOD = 100, MAX_DOWN = 5000; // ms
+const DWORD NOW_PERIOD = 100, MAX_DOWN = 5000; // ms
 
 bool IsKeyDown(DWORD key)
 {
-	return (key < KEYS_SIZE) ? ((GetTickCount() < keyStates[key].time + MAX_DOWN) && !keyStates[key].isUpNow) : false;
+	return (key < KEYS_SIZE && keyStates[key].valid)
+		? (((GetTickCount() - keyStates[key].time) < MAX_DOWN) && !keyStates[key].isUpNow)
+		: false;
 }
 
 bool IsKeyUp(DWORD key)
 {
-	return (key < KEYS_SIZE) ? (keyStates[key].isUpNow != 0) : false;
+	return (key < KEYS_SIZE && keyStates[key].valid) ? (keyStates[key].isUpNow != 0) : false;
 }
 
 bool IsKeyJustDown(DWORD key, bool exclusive)
 {
-	if (key >= KEYS_SIZE)
+	if (key >= KEYS_SIZE || !keyStates[key].valid)
 		return false;
 
 	// A genuine press: the key is down now and was NOT down in the previous
 	// message. OS auto-repeat messages report wasDownBefore = TRUE, so they are
 	// filtered out here and handled as "held" instead.
-	bool b = (GetTickCount() < keyStates[key].time + NOW_PERIOD)
+	bool b = ((GetTickCount() - keyStates[key].time) < NOW_PERIOD)
 		&& !keyStates[key].isUpNow
 		&& !keyStates[key].wasDownBefore;
 
@@ -68,7 +72,9 @@ bool IsKeyJustDown(DWORD key, bool exclusive)
 
 bool IsKeyJustUp(DWORD key, bool exclusive)
 {
-	bool b = (key < KEYS_SIZE) ? (GetTickCount() < keyStates[key].time + NOW_PERIOD && keyStates[key].isUpNow) : false;
+	bool b = (key < KEYS_SIZE && keyStates[key].valid)
+		? (((GetTickCount() - keyStates[key].time) < NOW_PERIOD) && keyStates[key].isUpNow)
+		: false;
 	if (b && exclusive)
 		ResetKeyState(key);
 	return b;

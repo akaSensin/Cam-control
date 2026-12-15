@@ -59,39 +59,53 @@ namespace Log
 {
 	void Init(const std::wstring &path)
 	{
-		Close();
-
 		if (!g_csReady)
 		{
 			InitializeCriticalSection(&g_cs);
 			g_csReady = true;
 		}
 
-		g_path = path;
-		g_file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
-			OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-		if (g_file == INVALID_HANDLE_VALUE)
-			return;
+		EnterCriticalSection(&g_cs);
 
-		LARGE_INTEGER size;
-		size.QuadPart = 0;
-		GetFileSizeEx(g_file, &size);
-		if (size.QuadPart == 0)
-		{
-			const unsigned char bom[3] = { 0xEF, 0xBB, 0xBF }; // UTF-8 BOM so Notepad detects it
-			DWORD written = 0;
-			WriteFile(g_file, bom, 3, &written, nullptr);
-		}
-		SetFilePointer(g_file, 0, nullptr, FILE_END);
-	}
-
-	void Close()
-	{
 		if (g_file != INVALID_HANDLE_VALUE)
 		{
 			CloseHandle(g_file);
 			g_file = INVALID_HANDLE_VALUE;
 		}
+
+		g_path = path;
+		g_file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
+			OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (g_file != INVALID_HANDLE_VALUE)
+		{
+			LARGE_INTEGER size;
+			size.QuadPart = 0;
+			GetFileSizeEx(g_file, &size);
+			if (size.QuadPart == 0)
+			{
+				const unsigned char bom[3] = { 0xEF, 0xBB, 0xBF }; // UTF-8 BOM so Notepad detects it
+				DWORD written = 0;
+				WriteFile(g_file, bom, 3, &written, nullptr);
+			}
+			SetFilePointer(g_file, 0, nullptr, FILE_END);
+		}
+
+		LeaveCriticalSection(&g_cs);
+	}
+
+	void Close()
+	{
+		if (g_csReady)
+			EnterCriticalSection(&g_cs);
+
+		if (g_file != INVALID_HANDLE_VALUE)
+		{
+			CloseHandle(g_file);
+			g_file = INVALID_HANDLE_VALUE;
+		}
+
+		if (g_csReady)
+			LeaveCriticalSection(&g_cs);
 	}
 
 	const std::wstring &Path()

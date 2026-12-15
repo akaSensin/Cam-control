@@ -23,7 +23,9 @@ namespace Keys
 			char b[2] = { (char)vk, 0 };
 			return std::string(b);
 		}
-		if (vk >= '0' && vk <= '9')
+		if (vk == '0')
+			return "KEY_0";
+		if (vk >= '1' && vk <= '9')
 		{
 			char b[2] = { (char)vk, 0 };
 			return std::string(b);

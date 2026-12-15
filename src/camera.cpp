@@ -63,7 +63,6 @@ namespace
 	// Tracking for on-foot third-person Default Pitch (resting pitch).
 	bool g_lastPitchOverride = false;
 	float g_lastDefaultPitch = 0.0f;
-	bool g_wasOnFootTpFree = false;
 
 	// FOV cross-check state (reset on Shutdown/ResetLook).
 	int g_mismatchFrames = 0;
@@ -167,9 +166,6 @@ namespace CameraControl
 		g_forcePed = ViewForce();
 		g_forceVeh = ViewForce();
 		g_forceReleased = false;
-		g_lastPitchOverride = false;
-		g_lastDefaultPitch = 0.0f;
-		g_wasOnFootTpFree = false;
 		g_mismatchFrames = 0;
 		g_mismatchReported = false;
 		CamMeta::Reset();
@@ -188,6 +184,19 @@ namespace CameraControl
 		{
 			CAM::STOP_GAMEPLAY_CAM_SHAKING(TRUE);
 			g_shakeStarted = false;
+		}
+
+		if (g_lastPitchOverride)
+		{
+			Ped ped = PLAYER::PLAYER_PED_ID();
+			const bool inVeh = (ped != 0 && ENTITY::DOES_ENTITY_EXIST(ped) && PED::IS_PED_IN_ANY_VEHICLE(ped, FALSE) != 0);
+			const bool firstPerson = inVeh
+				? (CAM::GET_FOLLOW_VEHICLE_CAM_VIEW_MODE() == 4)
+				: (CAM::GET_FOLLOW_PED_CAM_VIEW_MODE() == 4);
+			if (!inVeh && !firstPerson && !CUTSCENE::IS_CUTSCENE_ACTIVE() && !CAM::IS_AIM_CAM_ACTIVE())
+				CAM::SET_GAMEPLAY_CAM_RELATIVE_PITCH(0.0f, 1.0f);
+			g_lastPitchOverride = false;
+			g_lastDefaultPitch = 0.0f;
 		}
 
 		CamMeta::RestoreAll();
@@ -261,6 +270,8 @@ namespace CameraControl
 			}
 		}
 
+		const bool inCutscene = (CUTSCENE::IS_CUTSCENE_ACTIVE() != 0);
+
 		// Worked out before the view mode is applied: while the vehicle is in
 		// deep water or wrecked/undriveable, a change of view mode is the game's
 		// doing and must not be mistaken for the player pressing V. Boats are
@@ -275,36 +286,39 @@ namespace CameraControl
 			 (s.vehFpNoSwapOnDestroyed && wrecked));
 
 		// ---- POV (only the camera we are actually using) -----------------
-		if (inVeh)
-			ApplyViewMode(s.vehViewMode, g_forceVeh, true, !hazard);
-		else
-			ApplyViewMode(s.pedViewMode, g_forcePed, false, true);
-
-		// ---- keep first person when the game would drop it ---------------
-		// Entering deep water and wrecking the vehicle both make the game force
-		// the camera back to third person. These two options undo that for the
-		// duration of the hazard, by re-asserting the view mode the player was
-		// already using. Outside the hazard the game is left in charge, so
-		// pressing V still does what the player expects.
-		if (inVeh)
+		// Cutscenes override the gameplay camera temporarily, so skip view-mode
+		// forcing/release while one is active.
+		if (!inCutscene)
 		{
-			const int cur = CAM::GET_FOLLOW_VEHICLE_CAM_VIEW_MODE();
+			if (inVeh)
+				ApplyViewMode(s.vehViewMode, g_forceVeh, true, !hazard);
+			else
+				ApplyViewMode(s.pedViewMode, g_forcePed, false, true);
 
-			if (!hazard)
-				g_wantVehView = cur;                                  // player is in charge
-			else if ((g_wantVehView == 4 || s.vehViewMode == VIEWMODE_FIRST) && cur != 4)
-				CAM::SET_FOLLOW_VEHICLE_CAM_VIEW_MODE(4);              // undo the game's switch
-		}
-		else
-		{
-			g_wantVehView = -1;
+			// ---- keep first person when the game would drop it -----------
+			// Entering deep water and wrecking the vehicle both make the game force
+			// the camera back to third person. These two options undo that for the
+			// duration of the hazard, by re-asserting the view mode the player was
+			// already using. Outside the hazard the game is left in charge, so
+			// pressing V still does what the player expects.
+			if (inVeh)
+			{
+				const int cur = CAM::GET_FOLLOW_VEHICLE_CAM_VIEW_MODE();
+
+				if (!hazard)
+					g_wantVehView = cur;                                  // player is in charge
+				else if ((g_wantVehView == 4 || s.vehViewMode == VIEWMODE_FIRST) && cur != 4)
+					CAM::SET_FOLLOW_VEHICLE_CAM_VIEW_MODE(4);              // undo the game's switch
+			}
+			else
+			{
+				g_wantVehView = -1;
+			}
 		}
 
 		const bool firstPerson = inVeh
 			? (CAM::GET_FOLLOW_VEHICLE_CAM_VIEW_MODE() == 4)
 			: (CAM::GET_FOLLOW_PED_CAM_VIEW_MODE() == 4);
-
-		const bool inCutscene = (CUTSCENE::IS_CUTSCENE_ACTIVE() != 0);
 
 		// ---- unarmed reticle in on-foot first person ---------------------
 		// Metadata ShouldDisplayReticule alone does not force the HUD reticle
@@ -357,7 +371,7 @@ namespace CameraControl
 		// 0 = leave alone; 1..3 map to 0 (Near), 1 (Medium), 2 (Far).
 		// Older configs with 4 are clamped to 2 (Far) rather than passing 4,
 		// which GTA interprets as first-person hood/interior view.
-		if (inVeh && !firstPerson && s.vehTpZoom >= 1.0f)
+		if (!inCutscene && inVeh && !firstPerson && s.vehTpZoom >= 1.0f)
 		{
 			int zoom = (int)Clamp(s.vehTpZoom, 1.0f, 3.0f) - 1;
 			CAM::SET_FOLLOW_VEHICLE_CAM_ZOOM_LEVEL(zoom);
@@ -384,15 +398,16 @@ namespace CameraControl
 			// BaseOrbitPitchOffset in metadata is the resting pitch the follow
 			// camera auto-returns to when walking, so changing it while standing
 			// still does not move the current camera until the next recenter.
-			// Applying SET_GAMEPLAY_CAM_RELATIVE_PITCH when the setting is turned
-			// on, adjusted, or returned to from aiming/vehicle/first-person makes
-			// the camera tilt immediately in real time.
+			// Applying SET_GAMEPLAY_CAM_RELATIVE_PITCH only when the setting is
+			// turned on or adjusted makes the camera tilt immediately in real
+			// time without snapping on transitions back from aiming, vehicles,
+			// or first-person.
 			const bool onFootTpFree = (!inVeh && !firstPerson && !CAM::IS_AIM_CAM_ACTIVE());
 			if (onFootTpFree)
 			{
 				if (s.pedTpPitchOverride)
 				{
-					if (!g_lastPitchOverride || !g_wasOnFootTpFree ||
+					if (!g_lastPitchOverride ||
 						fabsf(s.pedTpDefaultPitch - g_lastDefaultPitch) > 0.001f)
 					{
 						CAM::SET_GAMEPLAY_CAM_RELATIVE_PITCH(s.pedTpDefaultPitch, 1.0f);
@@ -407,7 +422,6 @@ namespace CameraControl
 					g_lastDefaultPitch = 0.0f;
 				}
 			}
-			g_wasOnFootTpFree = onFootTpFree;
 		}
 
 		// ---- fov / follow distance / pivot (camera metadata) -------------
@@ -423,7 +437,12 @@ namespace CameraControl
 		// this mod's FOV is even in effect at the moment the picture breaks.
 		float wantFov = 0.0f;
 		unsigned int wantHash = 0;
-		if (!inCutscene && CamMeta::LastWriteInfo(wantFov, wantHash))
+		const bool aimingNow = (CAM::IS_AIM_CAM_ACTIVE() != 0);
+		const bool anyWeaponFov = (s.weaponFovDefault > 0.0f || s.weaponFovHip > 0.0f ||
+			s.weaponFovRpg > 0.0f || s.weaponFovShotgun > 0.0f || s.weaponFovThrown > 0.0f ||
+			s.weaponFovMelee > 0.0f || s.weaponFovDigiscan > 0.0f || s.weaponFovJerry > 0.0f ||
+			s.weaponFovSniper > 0.0f || s.weaponFovSniperLow > 0.0f || s.weaponFovScopeOther > 0.0f);
+		if (!inCutscene && !(aimingNow && anyWeaponFov) && CamMeta::LastWriteInfo(wantFov, wantHash))
 		{
 			const float gameFov = CAM::GET_GAMEPLAY_CAM_FOV();
 			const bool mismatch = fabsf(gameFov - wantFov) > 2.0f;
@@ -445,6 +464,10 @@ namespace CameraControl
 				g_mismatchReported = false;
 				Log::Line("camera: fov agrees again at %.2f", gameFov);
 			}
+		}
+		else
+		{
+			g_mismatchFrames = 0;
 		}
 
 		// ---- dev probe ---------------------------------------------------

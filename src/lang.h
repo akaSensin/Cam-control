@@ -76,6 +76,11 @@ namespace Lang
 	// English or the translation is missing.
 	const char *Tr(const char *key);
 
+	// Safely substitutes sequential `%s` tokens in a translated template
+	// without passing untrusted translation strings as printf format strings.
+	std::string FormatTokens(const char *tmpl, const char *a0, const char *a1 = nullptr,
+		const char *a2 = nullptr, const char *a3 = nullptr);
+
 	// UTF-8 -> UTF-16, for the DirectWrite path.
 	std::wstring Widen(const char *utf8);
 

@@ -715,14 +715,21 @@ namespace DxText
 			return;
 		g_registered = true;
 		presentCallbackRegister(OnPresent);
-		Log::Line("dxtext: present callback registered");
 	}
 
-	void Unregister()
+	void Unregister(bool processExit)
 	{
 		if (!g_registered)
 			return;
 		presentCallbackUnregister(OnPresent);
+
+		if (processExit)
+		{
+			// During process teardown under the loader lock, skip acquiring
+			// mutexes or releasing cross-thread COM objects.
+			g_registered = false;
+			return;
+		}
 
 		std::lock_guard<std::mutex> renderLock(g_renderMutex);
 		g_registered = false;
@@ -795,7 +802,8 @@ namespace DxText
 		if (!InitD3D(swap))
 			return;
 
-		const bool rtl = Lang::IsRtl(Lang::Current());
+		const Lang::Id lang = Lang::Current();
+		const bool rtl = Lang::IsRtl(lang);
 		if (!InitText(rtl))
 			return;
 
@@ -858,7 +866,7 @@ namespace DxText
 		g_context->IASetInputLayout(nullptr);
 		g_context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-		const wchar_t *family = Lang::DxFontFamily(Lang::Current());
+		const wchar_t *family = Lang::DxFontFamily(lang);
 		const float bufW = (float)g_screenWidth;
 		const float bufH = (float)g_screenHeight;
 

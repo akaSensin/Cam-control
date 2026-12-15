@@ -16,7 +16,7 @@ namespace Config
 	// Overwrites the config file with the current settings.
 	bool Save(const std::wstring &path, const Settings &s);
 
-	// Encodes camera/preset settings into a shareable ASCII code ("CC1:...").
+	// Encodes camera/preset settings into a shareable ASCII code ("CC3:...").
 	std::string ExportCode(const Settings &s);
 
 	// Decodes a shareable preset code into `s` (preserving keybinds, language,

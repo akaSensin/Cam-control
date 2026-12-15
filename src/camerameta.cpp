@@ -606,9 +606,10 @@ namespace
 		if (hash != 0 && FindMetadata(hash) != nullptr)
 			return hash;
 
-		// Fallback to the default vehicle camera if CVehicleModelInfo shifted on a
-		// newer build and the read hash is not in the metadata pool.
-		return firstPerson ? 0x2D96A816u : 0x623275C3u;
+		// Fallback to the default third-person vehicle camera if CVehicleModelInfo
+		// shifted on a newer build and the read hash is not in the metadata pool.
+		// First-person vehicle cameras are per-vehicle only, so return 0 there.
+		return firstPerson ? 0u : 0x623275C3u;
 	}
 
 	// Lists every metadata object the pool currently holds. Called the first time
@@ -1025,6 +1026,8 @@ namespace
 			else
 				RestoreField(am + off.attachOffsetX);
 		}
+
+		g_currentMetaBase = (unsigned char *)meta;
 
 		if (s.pedFpReticle == 1)
 			WriteBoolChecked(m + off.reticule, true, "first person reticle");
@@ -1960,6 +1963,8 @@ namespace CamMeta
 			return;
 		}
 
+		g_haveLastWrite = false;
+
 		ApplyExtraCameras(s);
 
 		if (inVeh)
@@ -2011,15 +2016,15 @@ namespace CamMeta
 		if (ped == 0)
 			return;
 
+		const bool aimingNow = (CAM::IS_AIM_CAM_ACTIVE() != 0);
+
 		if (firstPerson)
 		{
-			ApplyPlan(PlainPlan(HASH_PED_FIRST, LAYOUT.pedFpFov, s.pedFpFov, "on foot, first person", true));
+			ApplyPlan(PlainPlan(HASH_PED_FIRST, LAYOUT.pedFpFov, s.pedFpFov, "on foot, first person", !aimingNow));
 			ApplyFirstPersonExtras(s);
 			ApplyWeaponFovs(s, false);
 			return;
 		}
-
-		const bool aimingNow = (CAM::IS_AIM_CAM_ACTIVE() != 0);
 
 		const int pedPivotXOff = ResolveFollowPedPivotXOffset();
 

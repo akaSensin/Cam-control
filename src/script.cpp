@@ -32,7 +32,7 @@
 
 #define MOD_NAME    "Cam Control"
 #define MOD_AUTHOR  "sensin"
-#define MOD_VERSION "v0.4"
+#define MOD_VERSION "v0.5"
 
 namespace
 {
@@ -450,13 +450,12 @@ namespace
 		m.Label(PAGE_MAIN, []() -> std::string
 		{
 			const bool inVeh = PlayerInVehicle();
-			char buf[256];
-			_snprintf_s(buf, sizeof(buf), _TRUNCATE, Lang::Tr("Now: %s / %s   (%s)"),
+			return Lang::FormatTokens(
+				Lang::Tr("Now: %s / %s   (%s)"),
 				inVeh ? Lang::Tr("VEHICLE") : Lang::Tr("ON FOOT"),
 				inVeh ? (CAM::GET_FOLLOW_VEHICLE_CAM_VIEW_MODE() == 4 ? Lang::Tr("first person") : Lang::Tr("third person"))
 				      : (CAM::GET_FOLLOW_PED_CAM_VIEW_MODE() == 4 ? Lang::Tr("first person") : Lang::Tr("third person")),
 				Lang::Tr(CamMeta::Status()));
-			return std::string(buf);
 		});
 		m.Separator(PAGE_MAIN);
 		m.Submenu(PAGE_MAIN, pedTpTitle.c_str(), PAGE_PED_TP);
@@ -809,6 +808,7 @@ void ScriptMain()
 	Log::Init(g_logPath);
 	Lang::Init(g_dir);
 	Log::Line("=== %s %s by %s ===", MOD_NAME, MOD_VERSION, MOD_AUTHOR);
+	Log::Line("dxtext: present callback registered");
 	Log::Line("script hook game version: %d", (int)getGameVersion());
 	Log::Line("config path: %ls", g_iniPath.c_str());
 	Log::Line("log path:    %ls", g_logPath.c_str());
@@ -852,7 +852,7 @@ void ScriptMain()
 
 	while (true)
 	{
-		if (OpenKeyPressed())
+		if (!g_menu.IsListening() && OpenKeyPressed())
 		{
 			g_menu.ToggleOpen();
 			Log::Line("menu: %s", g_menu.IsOpen() ? "opened" : "closed");
@@ -862,22 +862,26 @@ void ScriptMain()
 		// an RGB slider flips the preset over to Custom. Moving the Default Pitch
 		// slider also turns on Override Default Pitch automatically so the player
 		// sees the change without having to toggle the override row first.
+		// Only run these when a menu row was directly edited (never on Action
+		// resets, config reloads, or preset code imports).
 		const int presetBefore = g_settings.themePreset;
 		const int rBefore = g_settings.themeR, gBefore = g_settings.themeG, bBefore = g_settings.themeB;
 		const float pitchBefore = g_settings.pedTpDefaultPitch;
 		const float aimFovBefore = g_settings.pedAimFov;
 		g_menu.Update(g_settings);
-		if (g_settings.themePreset != presetBefore)
-			ApplyThemePreset();
-		else if (g_settings.themeR != rBefore || g_settings.themeG != gBefore || g_settings.themeB != bBefore)
-			g_settings.themePreset = THEME_CUSTOM;
-		if (g_settings.pedTpDefaultPitch != pitchBefore)
-			g_settings.pedTpPitchOverride = true;
-		if (g_settings.pedAimFov != aimFovBefore && g_settings.pedAimFov > 0.0f && g_settings.weaponFovDefault > 0.0f)
-			g_settings.weaponFovDefault = 0.0f;
-
 		if (g_menu.ConsumeChanged())
+		{
+			if (g_settings.themePreset != presetBefore)
+				ApplyThemePreset();
+			else if (g_settings.themeR != rBefore || g_settings.themeG != gBefore || g_settings.themeB != bBefore)
+				g_settings.themePreset = THEME_CUSTOM;
+			if (g_settings.pedTpDefaultPitch != pitchBefore)
+				g_settings.pedTpPitchOverride = true;
+			if (g_settings.pedAimFov != aimFovBefore && g_settings.pedAimFov > 0.0f && g_settings.weaponFovDefault > 0.0f)
+				g_settings.weaponFovDefault = 0.0f;
+
 			MarkDirty();
+		}
 
 		// The probe and the sweep both write into the same object, so they cannot
 		// run together: the probe would hold one offset at a fixed value and hide
@@ -910,11 +914,12 @@ void ScriptMain()
 			Log::Line("lang: switched to %s", Lang::CurrentCode().c_str());
 
 			const bool wasOpen = g_menu.IsOpen();
+			const int prevSel = g_menu.Selection();
 			g_menu.Clear();
 			g_menu.SetVersion(MOD_VERSION);
-	BuildMenu();
+			BuildMenu();
 			if (wasOpen)
-				g_menu.Open(PAGE_SETTINGS);
+				g_menu.Open(PAGE_SETTINGS, prevSel);
 		}
 
 		CameraControl::Tick(g_settings, g_menu.IsOpen());

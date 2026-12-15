@@ -10,6 +10,7 @@
 #include "script.h"
 #include "keyboard.h"
 #include "dxtext.h"
+#include "log.h"
 
 BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
 {
@@ -24,9 +25,11 @@ BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
 		DxText::Register();
 		break;
 	case DLL_PROCESS_DETACH:
-		DxText::Unregister();
+		DxText::Unregister(lpReserved != nullptr);
 		scriptUnregister(hInstance);
 		keyboardHandlerUnregister(OnKeyboardMessage);
+		if (lpReserved == nullptr)
+			Log::Close();
 		break;
 	}
 	return TRUE;

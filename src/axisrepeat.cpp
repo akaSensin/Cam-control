@@ -40,7 +40,7 @@ int AdvanceAxisRepeat(AxisRepeatState &st,
 	const bool holding = (st.dir == 1 && posHeld) || (st.dir == -1 && negHeld);
 	if (holding)
 	{
-		if (now < st.next)
+		if ((long)(now - st.next) < 0)
 			return 0;
 
 		st.count++;

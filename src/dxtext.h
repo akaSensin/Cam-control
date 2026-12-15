@@ -42,7 +42,7 @@ namespace DxText
 	// Registers / unregisters the swapchain Present callback.
 	// Register() must be called from DllMain (DLL_PROCESS_ATTACH).
 	void Register();
-	void Unregister();
+	void Unregister(bool processExit = false);
 
 	// Called from the render thread. Draws and clears the queue.
 	void OnPresent(void *swapChain);
